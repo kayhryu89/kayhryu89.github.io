@@ -1570,7 +1570,7 @@
     {
       "id": "Yun2026_ATRH2",
       "type": "journal_article",
-      "title": "Optimal CO2 capture location in autothermal reforming blue hydrogen production: integrating a dynamic 12-bed PSA model with sub-ambient membrane capture",
+      "title": "Rigorous dynamic modelling of an integrated PSA-membrane train for blue hydrogen production: Effect of CO2 capture location on recovery, cost and carbon intensity",
       "authors": [
         {
           "given": "Jiun",
@@ -1586,8 +1586,8 @@
         }
       ],
       "journal": "Energy Conversion and Management",
-      "year": 2026,
-      "status": "accepted",
+      "year": 2027,
+      "status": "published",
       "visibility": "public",
       "pi_roles": [],
       "corresponding_authors": [
@@ -1595,8 +1595,10 @@
       ],
       "dates": {
         "submitted": "2026-08-04",
-        "status_updated": "2026-11-19"
-      }
+        "status_updated": "2026-12-01"
+      },
+      "article_number": "122426",
+      "doi": "10.1016/j.enconman.2026.122426"
     }
   ]
 }
