@@ -2,6 +2,39 @@
   "schema_version": 1,
   "publications": [
     {
+      "id": "Oh2026MembraneCascade",
+      "type": "journal_article",
+      "title": "Stage-wise membrane allocation and stream routing in multi-stage hollow fibre membrane cascades for hydrogen purification",
+      "authors": [
+        {
+          "given": "Sunyoung",
+          "family": "Oh"
+        },
+        {
+          "given": "Kyung Hwan",
+          "family": "Ryu"
+        },
+        {
+          "given": "Boram",
+          "family": "Gu"
+        }
+      ],
+      "journal": "Journal of Membrane Science",
+      "year": 2026,
+      "status": "under_review",
+      "visibility": "public",
+      "pi_roles": [
+        "corresponding"
+      ],
+      "corresponding_authors": [
+        "Kyung Hwan Ryu",
+        "Boram Gu"
+      ],
+      "dates": {
+        "status_updated": "2026-12-06"
+      }
+    },
+    {
       "id": "Kim2026TaylorTrustRegion",
       "type": "journal_article",
       "title": "Taylor-derived trust-region geometry for neural network training in engineering regression",
