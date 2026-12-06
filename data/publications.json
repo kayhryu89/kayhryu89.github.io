@@ -2,6 +2,40 @@
   "schema_version": 1,
   "publications": [
     {
+      "id": "Kim2026CentralizedMIMO",
+      "type": "journal_article",
+      "title": "Direct data-driven design of centralized MIMO controllers with a single tuning parameter",
+      "authors": [
+        {
+          "given": "Jiyun",
+          "family": "Kim"
+        },
+        {
+          "given": "Su Whan",
+          "family": "Sung"
+        },
+        {
+          "given": "Kyung Hwan",
+          "family": "Ryu"
+        }
+      ],
+      "journal": "Journal of Process Control",
+      "year": 2026,
+      "status": "under_review",
+      "visibility": "public",
+      "pi_roles": [
+        "corresponding"
+      ],
+      "corresponding_authors": [
+        "Su Whan Sung",
+        "Kyung Hwan Ryu"
+      ],
+      "dates": {
+        "submitted": "2026-12-06",
+        "status_updated": "2026-12-06"
+      }
+    },
+    {
       "id": "Oh2026MembraneCascade",
       "type": "journal_article",
       "title": "Stage-wise membrane allocation and stream routing in multi-stage hollow fibre membrane cascades for hydrogen purification",
