@@ -3,6 +3,11 @@ project:
   # Serve stand-alone tools without adding website navigation entries.
   resources:
     - "Tools/**"
+    - "ProcessControl/index.html"
+    - "ProcessControl/lab.css"
+    - "ProcessControl/app.js"
+    - "ProcessControl/engine.mjs"
+    - "ProcessControl/config.js"
 
 website:
   title: "LASER"
