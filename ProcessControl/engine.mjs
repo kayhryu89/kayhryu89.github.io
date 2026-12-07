@@ -1,7 +1,7 @@
 export function makeRun(p, noise=true) {
   const lag=[p.tau1_s,p.tau2_s,p.tau3_s].filter(x=>x>0), delay=Array(p.theta_s).fill(0);
-  let seed=p.noise_seed>>>0, x=lag.map(()=>0), t=0, pv=60, prev=60, u=50, I=0, bias=50, D=0, events=[];
-  let c={mode:"Manual",type:"PI",manual:50,sp:60,kc:1,ti:60,td:0};
+  let seed=p.noise_seed>>>0, x=lag.map(()=>0), t=0, pv=60, prev=60, u=0, I=0, bias=0, D=0, events=[];
+  let c={mode:"Manual",type:"PI",manual:0,sp:60,kc:1,ti:60,td:0};
   let rows=[row("")], status="ready";
   function uniform(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed+0.5)/4294967296}
   function row(event,sat=false){return {time_s:t,SP_C:c.sp,PV_C:pv,MV_pct:u,mode:c.mode,controller:c.type,Kc:c.kc,Tau_I_s:c.ti,Tau_D_s:c.td,saturation:Number(sat),event}}
@@ -15,7 +15,7 @@ export function makeRun(p, noise=true) {
     const changed=Object.keys(n).filter(k=>n[k]!==c[k]);if(!changed.length)return;
     if(n.mode==="Auto"&&(c.mode!=="Auto"||["type","kc","ti","td"].some(k=>changed.includes(k)))){
       const e=n.sp-pv;D=0;prev=pv;
-      if(n.type==="P"){bias=u-n.kc*e;I=0}else{bias=50;I=u-bias-n.kc*e}
+      if(n.type==="P"){bias=u-n.kc*e;I=0}else{bias=0;I=u-bias-n.kc*e}
     }
     if(n.mode==="Manual"&&c.mode==="Auto"&&!changed.includes("manual"))n.manual=u;
     c=n;events.push("t="+t+" "+changed.map(k=>k+"="+n[k]).join(";"));
@@ -26,7 +26,7 @@ export function makeRun(p, noise=true) {
     if(c.mode==="Manual"){u=c.manual;D=0}
     else {const e=c.sp-pv;const tf=Math.max(1,c.td/10);D=(tf*D+(pv-prev))/(tf+1);const raw=bias+c.kc*e+(c.type==="P"?0:I)-(c.type==="PID"?c.kc*c.td*D:0);u=Math.max(0,Math.min(100,raw));sat=raw!==u;if(c.type!=="P"&&(!sat||(raw>100&&e<0)||(raw<0&&e>0)))I+=c.kc*e/c.ti}
     prev=pv;
-    const du=u-50, delayed=delay.length?(delay.push(du),delay.shift()):du, input=p.Kp_C_per_pct*delayed;
+    const du=u, delayed=delay.length?(delay.push(du),delay.shift()):du, input=p.Kp_C_per_pct*delayed;
     function f(z){return z.map((v,i)=>((i?z[i-1]:input)-v)/lag[i])}
     const a=f(x),b=f(x.map((v,i)=>v+a[i]/2)),d=f(x.map((v,i)=>v+b[i]/2)),e=f(x.map((v,i)=>v+d[i]));
     x=x.map((v,i)=>v+(a[i]+2*b[i]+2*d[i]+e[i])/6);
