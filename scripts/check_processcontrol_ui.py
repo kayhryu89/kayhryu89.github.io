@@ -44,18 +44,22 @@ with tempfile.TemporaryDirectory() as tmp:
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.route("**/process-db.json", lambda route: route.fulfill(json=fixture))
             page.goto(origin)
-            assert page.locator("#accessCode").count() == 0
+            assert page.locator("#accessCode, #demo, #dv, #dvPlot, #vDV, #schedule, #queue, #stepKey").count() == 0
+            assert page.locator("header").inner_text().strip() == "Process Control Project 2026"
+            assert "서버 없이" not in page.locator(".login").inner_text()
             expect(page).to_have_title("Process Control Project 2026")
             page.locator("#sid").fill("99999998")
             page.locator("#load").click()
             expect(page.locator("#notice")).to_contain_text("등록된 학번이 아닙니다")
-            page.locator("#demo").click()
+            page.locator("#sid").fill(ID)
+            page.locator("#load").click()
             expect(page.locator("#lab")).to_be_visible()
-            expect(page.locator("#notice")).to_contain_text("연습 전용")
+            expect(page.locator("#notice")).to_contain_text("학번별 실험 공정")
             page.locator("#speed").select_option("50")
+            page.locator("#start").click()
+            page.wait_for_function("parseInt(document.querySelector('#clock').textContent) >= 5")
             page.locator("#manual").fill("60")
             page.locator("#apply").click()
-            page.locator("#start").click()
             expect(page.locator("#clock")).to_contain_text("RUNNING")
             page.wait_for_function("parseInt(document.querySelector('#clock').textContent) >= 20")
             page.locator("#pause").click()
@@ -67,7 +71,12 @@ with tempfile.TemporaryDirectory() as tmp:
             page.wait_for_function("parseInt(document.querySelector('#clock').textContent) >= 40")
             with page.expect_download() as dl:
                 page.locator("#stop").click()
-            assert dl.value.suggested_filename.startswith("PRACTICE_")
+            assert dl.value.suggested_filename.startswith("ProcessControl_")
+            manual_csv = tmp / "manual.csv"
+            dl.value.save_as(manual_csv)
+            manual_rows = list(csv.DictReader(io.StringIO(manual_csv.read_text(encoding="utf-8-sig"))))
+            assert manual_rows[0]["MV_pct"] == "50" and manual_rows[-1]["MV_pct"] == "60"
+            assert all("DV" not in k for k in manual_rows[0])
             expect(page.locator("#history")).to_contain_text("CSV")
             page.once("dialog", lambda dialog: dialog.accept())
             page.locator("#reset").click()
@@ -82,13 +91,11 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator("#kc").fill("1.0")
             page.locator("#ti").fill("60")
             page.locator("#tune").click()
-            page.locator("#stepKey").select_option("sp")
-            page.locator("#at").fill("5")
-            page.locator("#stepValue").fill("65")
-            page.locator("#schedule").click()
-            expect(page.locator("#queue")).to_contain_text("5 s")
             page.locator("#speed").select_option("50")
             page.locator("#start").click()
+            page.wait_for_function("parseInt(document.querySelector('#clock').textContent) >= 5")
+            page.locator("#sp").fill("65")
+            page.locator("#apply").click()
             page.wait_for_function("parseInt(document.querySelector('#clock').textContent) >= 30")
             expect(page.locator("#vSP")).to_have_text("65.00")
             with page.expect_download() as dl:
@@ -102,8 +109,10 @@ with tempfile.TemporaryDirectory() as tmp:
             assert [int(row["time_s"]) for row in rows] == list(range(len(rows)))
             page.screenshot(path=str(ROOT / "processcontrol-desktop.png"), full_page=True)
             mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
+            mobile.route("**/process-db.json", lambda route: route.fulfill(json=fixture))
             mobile.goto(origin)
-            mobile.locator("#demo").click()
+            mobile.locator("#sid").fill(ID)
+            mobile.locator("#load").click()
             expect(mobile.locator("#lab")).to_be_visible()
             assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "mobile horizontal overflow"
             mobile.screenshot(path=str(ROOT / "processcontrol-mobile.png"), full_page=True)
@@ -116,7 +125,7 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(agent.locator("#notice")).to_contain_text("연습 전용")
             assert not errors, errors
             browser.close()
-        print("PASS: Chromium title, invalid ID, demo controls, pause/resume, CSV, reset, registered ID, PI scheduled SP, local project CSV, mobile layout and declared agent route")
+        print("PASS: Chromium title, invalid ID, removed controls, manual MV step, pause/resume, CSV, reset, registered ID, PI direct SP step, local project CSV, mobile layout and declared agent route")
     finally:
         server.terminate()
         server.wait(timeout=10)
