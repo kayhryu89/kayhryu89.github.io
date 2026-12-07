@@ -1,0 +1,4 @@
+import fs from "node:fs";
+import {createHmac,timingSafeEqual} from "node:crypto";
+const [sid,file]=process.argv.slice(2),key=process.env.PC_SIGNING_KEY;if(!sid||!file||!key)throw Error("Usage: PC_SIGNING_KEY=... node verify.mjs STUDENT_ID file.csv");
+const raw=fs.readFileSync(file,"utf8").replace(/^\ufeff/,"");const m=raw.match(/# HMAC-SHA256,([a-f0-9]{64})\n?$/);if(!m){console.error("Missing server signature");process.exit(1)}const body=raw.slice(0,m.index),sig=createHmac("sha256",key).update(sid+"\n"+body).digest("hex");const ok=timingSafeEqual(Buffer.from(sig),Buffer.from(m[1]));const practice=body.split("\n")[1]?.split(",")[1]==='"PRACTICE"';console.log(ok?(practice?"VALID PRACTICE — not a graded dataset":"VALID PROJECT SIGNATURE — identity still requires review"):"INVALID SIGNATURE");process.exitCode=ok?0:1;
