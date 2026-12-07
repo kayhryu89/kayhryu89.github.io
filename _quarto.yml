@@ -7,7 +7,8 @@ project:
     - "ProcessControl/lab.css"
     - "ProcessControl/app.js"
     - "ProcessControl/engine.mjs"
-    - "ProcessControl/config.js"
+    - "ProcessControl/process-db.json"
+    - "ProcessControl/process-db.mjs"
 
 website:
   title: "LASER"

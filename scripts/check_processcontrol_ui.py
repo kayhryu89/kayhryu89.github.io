@@ -1,12 +1,11 @@
-"""Headless Chromium integration test against a temporary private lab server.
-All student IDs and process parameters here are synthetic QA fixtures.
-"""
+"""Headless Chromium test for static Pages UI. Uses synthetic IDs in the browser fixture."""
 import csv
 import io
 import json
-import os
+import hashlib
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
@@ -17,16 +16,18 @@ ROOT = Path(__file__).resolve().parents[1]
 P = {"Kp_C_per_pct": 1, "tau1_s": 60, "tau2_s": 17.5, "tau3_s": 5.5, "theta_s": 12, "noise_seed": 123, "role": "student"}
 TRAP = {**P, "Kp_C_per_pct": .2, "tau1_s": 30, "tau2_s": 0, "tau3_s": 0, "theta_s": 5}
 ID = "99999999"
-KEY = "test-only-not-a-production-key-0123456789"
+FIELDS = ("Kp_C_per_pct", "tau1_s", "tau2_s", "tau3_s", "theta_s", "noise_seed")
+KEY = hashlib.pbkdf2_hmac("sha256", ID.encode(), b"ProcessControl2026:lookup:v1", 120000, 16).hex()
+fixture = {KEY: [[P[k] for k in FIELDS], [TRAP[k] for k in FIELDS]]}
+actual = json.loads((ROOT / "ProcessControl/process-db.json").read_text())
+assert len(actual) == 48 and all(len(v) == 2 and all(len(a) == 6 for a in v) for v in actual.values())
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
-    (tmp / "db.json").write_text(json.dumps({"students": {ID: P}, "traps": {ID: TRAP}}))
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     origin = f"http://127.0.0.1:{port}"
-    env = {**os.environ, "PORT": str(port), "PC_DB": str(tmp / "db.json"), "PC_LOG": str(tmp / "audit.jsonl"), "PC_SIGNING_KEY": KEY, "PC_ORIGIN": origin, "PC_EDGE_KEY": "test-edge-only"}
-    server = subprocess.Popen(["node", str(ROOT / "ProcessControl/server.mjs")], env=env)
+    server = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "--directory", str(ROOT / "ProcessControl")])
     try:
         for _ in range(100):
             try:
@@ -41,7 +42,9 @@ with tempfile.TemporaryDirectory() as tmp:
             page = browser.new_page(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
+            page.route("**/process-db.json", lambda route: route.fulfill(json=fixture))
             page.goto(origin)
+            assert page.locator("#accessCode").count() == 0
             expect(page).to_have_title("Process Control Project 2026")
             page.locator("#sid").fill("99999998")
             page.locator("#load").click()
@@ -92,9 +95,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.locator("#stop").click()
             data = tmp / "output.csv"
             dl.value.save_as(data)
-            subprocess.run(["node", str(ROOT / "ProcessControl/verify.mjs"), ID, str(data)], env=env, check=True)
             text = data.read_text(encoding="utf-8-sig")
-            rows = list(csv.DictReader(io.StringIO(text.split("# HMAC-SHA256,")[0])))
+            rows = list(csv.DictReader(io.StringIO(text)))
+            assert rows[-1]["Student_ID"] == ID and "# HMAC-SHA256" not in text
             assert rows[-1]["Dataset"] == "PROJECT" and rows[-1]["SP_C"] == "65"
             assert [int(row["time_s"]) for row in rows] == list(range(len(rows)))
             page.screenshot(path=str(ROOT / "processcontrol-desktop.png"), full_page=True)
@@ -104,15 +107,16 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(mobile.locator("#lab")).to_be_visible()
             assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "mobile horizontal overflow"
             mobile.screenshot(path=str(ROOT / "processcontrol-mobile.png"), full_page=True)
-            # A verified edge assertion is simulated with a QA-only secret, not real provider traffic.
-            agent = browser.new_page(extra_http_headers={"x-pc-agent": "openai", "x-pc-edge-key": "test-edge-only"})
+            # Declared UA test only, not verified provider traffic.
+            agent = browser.new_page(user_agent="QA ChatGPT-User")
+            agent.route("**/process-db.json", lambda route: route.fulfill(json=fixture))
             agent.goto(origin)
             agent.locator("#sid").fill(ID)
             agent.locator("#load").click()
             expect(agent.locator("#notice")).to_contain_text("연습 전용")
             assert not errors, errors
             browser.close()
-        print("PASS: Chromium title, invalid ID, demo controls, pause/resume, CSV, reset, registered ID, PI scheduled SP, signed project CSV, mobile layout and simulated trusted agent route")
+        print("PASS: Chromium title, invalid ID, demo controls, pause/resume, CSV, reset, registered ID, PI scheduled SP, local project CSV, mobile layout and declared agent route")
     finally:
         server.terminate()
         server.wait(timeout=10)

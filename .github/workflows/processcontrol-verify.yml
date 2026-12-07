@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install playwright
           python -m playwright install --with-deps chromium
-      - name: Test student UI and temporary API
+      - name: Test standalone student UI
         run: python scripts/check_processcontrol_ui.py
       - name: Upload browser screenshots
         if: always()
